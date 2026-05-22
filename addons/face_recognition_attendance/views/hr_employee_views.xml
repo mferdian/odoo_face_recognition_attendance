@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_employee_form_face" model="ir.ui.view">
+        <field name="name">hr.employee.form.face</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <!-- Tambahkan tab baru di samping tab "Work Information" -->
+            <xpath expr="//page[@name='hr_settings']" position="before">
+                <page name="face_recognition" string="Registrasi Wajah">
+                    <group>
+                        <group string="Data Biometrik">
+                            <field
+                                name="face_descriptor"
+                                widget="face_recorder"
+                                string="Rekam Wajah"
+                                nolabel="1"
+                            />
+                        </group>
+                        <group string="Status">
+                            <field name="face_enrolled" readonly="1" string="Status Pendaftaran"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert">
+                        <strong>Petunjuk:</strong>
+                        Klik "Daftarkan Wajah", pastikan wajah terlihat jelas di kamera,
+                        lalu klik "Ambil &amp; Simpan". Setelah itu, simpan formulir karyawan ini.
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
