@@ -6,27 +6,32 @@ function getWeightsUrl() {
     return "/face_recognition_attendance/static/lib/face-api/weights";
 }
 
-async function loadFaceApiLibrary() {
-    if (window.faceapi) return;
+function loadFaceApiLibrary() {
+    return new Promise((resolve, reject) => {
+        if (window.faceapi) {
+            resolve();
+            return;
+        }
 
-    const url = "/face_recognition_attendance/static/lib/face-api/face-api.min.js";
-    const response = await fetch(url);
-    if (!response.ok) {
-        throw new Error(`Gagal mengunduh face-api.js: HTTP ${response.status}`);
-    }
+        const script = document.createElement("script");
+        script.src = "/face_recognition_attendance/static/lib/face-api/face-api.min.js";
+        script.async = true;
 
-    const code = await response.text();
-    const wrapped = `
-        (function(module, exports, define) {
-            ${code}
-        })(undefined, undefined, undefined);
-    `;
-    new Function(wrapped).call(window);
+        script.onload = () => {
+            if (window.faceapi) {
+                console.log("[FaceAPI] Library berhasil dimuat ke global scope.");
+                resolve();
+            } else {
+                reject(new Error("Gagal memuat library face-api.js. faceapi tidak terdefinisi."));
+            }
+        };
 
-    if (!window.faceapi) {
-        throw new Error("faceapi tidak terdefinisi setelah eksekusi.");
-    }
-    console.log("[FaceAPI] Library berhasil dimuat via fetch+Function.");
+        script.onerror = () => {
+            reject(new Error("Gagal mengunduh face-api.js. Periksa path file."));
+        };
+
+        document.head.appendChild(script);
+    });
 }
 
 export async function loadFaceApiModels() {

@@ -1,76 +1,315 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="face_recognition_attendance.AttendanceKiosk">
-        <div class="o_attendance_kiosk d-flex flex-column align-items-center justify-content-center vh-100 bg-dark text-white">
-            <!-- Header -->
-            <h2 class="mb-1">
-                <i class="fa fa-id-badge me-2"/>
-                Presensi Otomatis
-            </h2>
-            <p class="text-muted mb-4" t-esc="state.current_time"/>
+        <style>
+            .o_face_kiosk {
+                min-height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 2rem;
+                background: var(--o-view-background-color, #f8f9fa);
+            }
+            .kiosk-card {
+                background: #fff;
+                border: 1px solid rgba(0, 0, 0, 0.08);
+                border-radius: 16px;
+                padding: 2rem;
+                width: 100%;
+                max-width: 460px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 1.25rem;
+            }
+            .kiosk-header {
+                text-align: center;
+            }
 
-            <!-- Video Feed -->
-            <div class="position-relative">
-                <video
-                    t-ref="video_feed"
-                    width="480"
-                    height="360"
-                    autoplay="true"
-                    muted="true"
-                    class="rounded-3 border border-secondary"
-                    style="transform: scaleX(-1);"
-                />
-                <!-- Overlay deteksi -->
-                <canvas
-                    t-ref="canvas_overlay"
-                    width="480"
-                    height="360"
-                    class="position-absolute top-0 start-0"
-                    style="transform: scaleX(-1);"
-                />
+            .kiosk-header h2 {
+                font-size: 16px;
+                font-weight: 600;
+                color: #111827;
+                letter-spacing: -0.01em;
+            }
 
-                <!-- Indikator status kamera -->
-                <div class="position-absolute top-0 end-0 m-2">
-                    <span t-att-class="'badge ' + (state.is_active ? 'text-bg-success' : 'text-bg-danger')">
-                        <i class="fa fa-circle me-1"/>
-                        <t t-if="state.is_active">LIVE</t>
-                        <t t-else="">OFF</t>
-                    </span>
+            .kiosk-header h2 .fa {
+                font-size: 14px;
+                margin-right: 6px;
+                color: #6366f1;
+            }
+
+            .kiosk-header p {
+                font-size: 12px;
+                color: #6b7280;
+                margin: 4px 0 0;
+            }
+            .video-wrapper {
+                position: relative;
+                width: 100%;
+                aspect-ratio: 4 / 3;
+                background: #f3f4f6;
+                border-radius: 12px;
+                border: 1px solid rgba(0, 0, 0, 0.08);
+                overflow: hidden;
+            }
+            .video-wrapper.is-active {
+                border-color: rgba(99, 102, 241, 0.3);
+            }
+
+            .video-feed {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                transform: scaleX(-1); /* mirror effect */
+                display: block;
+            }
+
+            .canvas-overlay {
+                position: absolute;
+                inset: 0;
+                transform: scaleX(-1);
+                z-index: 2;
+            }
+            .cam-placeholder {
+                position: absolute;
+                inset: 0;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                color: #9ca3af;
+                z-index: 3;
+            }
+
+            .cam-placeholder .fa {
+                font-size: 28px;
+            }
+
+            .cam-placeholder span {
+                font-size: 12px;
+            }
+            .status-badge {
+                position: absolute;
+                top: 10px;
+                right: 10px;
+                z-index: 4;
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                font-size: 11px;
+                font-weight: 500;
+                color: #374151;
+                background: rgba(255, 255, 255, 0.9);
+                border: 1px solid rgba(0, 0, 0, 0.1);
+                border-radius: 20px;
+                padding: 4px 10px;
+                backdrop-filter: blur(4px);
+            }
+            .status-dot {
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: #d1d5db;
+                flex-shrink: 0;
+            }
+            .status-dot.live {
+                background: #22c55e;
+                animation: blink-dot 1.5s ease-in-out infinite;
+            }
+
+            @keyframes blink-dot {
+                0%, 100% { opacity: 1; }
+                50% { opacity: 0.3; }
+            }
+            .toast-area {
+                width: 100%;
+                min-height: 48px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .kiosk-toast {
+                width: 100%;
+                padding: 0.75rem 1rem;
+                border-radius: 10px;
+                border: 1px solid;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                animation: slide-up 0.25s ease;
+            }
+
+            @keyframes slide-up {
+                from { transform: translateY(8px); opacity: 0; }
+                to   { transform: translateY(0);   opacity: 1; }
+            }
+            .toast-checkin {
+                background: #f0fdf4;
+                border-color: #bbf7d0;
+                color: #15803d;
+            }
+
+            /* Check-out: biru */
+            .toast-checkout {
+                background: #eff6ff;
+                border-color: #bfdbfe;
+                color: #1d4ed8;
+            }
+
+            /* Error: merah */
+            .toast-error {
+                background: #fef2f2;
+                border-color: #fecaca;
+                color: #b91c1c;
+            }
+
+            .kiosk-toast .fa {
+                font-size: 17px;
+                flex-shrink: 0;
+            }
+
+            .toast-text {
+                flex: 1;
+            }
+
+            .toast-text strong {
+                display: block;
+                font-size: 13px;
+                font-weight: 600;
+            }
+
+            .toast-text span {
+                display: block;
+                font-size: 11px;
+                opacity: 0.75;
+                margin-top: 1px;
+            }
+
+            /* ─── Idle hint ─────────────────────────────────────────────── */
+            .idle-hint {
+                font-size: 12px;
+                color: #9ca3af;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                margin: 0;
+            }
+
+            .idle-hint .fa {
+                font-size: 13px;
+            }
+
+            /* ─── Controls ──────────────────────────────────────────────── */
+            .kiosk-controls {
+                width: 100%;
+            }
+
+            .kiosk-btn {
+                width: 100%;
+                padding: 0.65rem 1rem;
+                font-size: 13px;
+                font-weight: 500;
+                border-radius: 8px;
+                border: 1px solid rgba(0, 0, 0, 0.15);
+                background: #fff;
+                color: #374151;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                transition: background 0.15s, opacity 0.15s;
+            }
+
+            .kiosk-btn:hover {
+                background: #f9fafb;
+            }
+
+            .kiosk-btn.primary {
+                background: #111827;
+                color: #fff;
+                border-color: transparent;
+            }
+
+            .kiosk-btn.primary:hover {
+                opacity: 0.85;
+            }
+
+            .kiosk-btn .fa {
+                font-size: 13px;
+            }
+        </style>
+
+        <div class="o_face_kiosk">
+            <div class="kiosk-card">
+
+                <!-- Header -->
+                <div class="kiosk-header">
+                    <h2>
+                        <i class="fa fa-shield" aria-hidden="true"/>
+                        Absensi Wajah
+                    </h2>
+                    <p t-esc="state.current_time"/>
                 </div>
-            </div>
 
-            <!-- Status Box -->
-            <div class="mt-4 text-center" style="min-height: 80px;">
-                <t t-if="state.match_result">
-                    <div t-att-class="'alert ' + state.result_class + ' px-5'" role="alert">
-                        <h4 class="alert-heading">
-                            <t t-esc="state.match_result"/>
-                        </h4>
-                        <p t-esc="state.result_detail"/>
+                <!-- Video area -->
+                <div t-att-class="'video-wrapper' + (state.is_active ? ' is-active' : '')">
+                    <video t-ref="video_feed" autoplay="true" muted="true" class="video-feed"/>
+                    <canvas t-ref="canvas_overlay" class="canvas-overlay"/>
+
+                    <!-- Placeholder saat kamera belum aktif -->
+                    <t t-if="!state.is_active">
+                        <div class="cam-placeholder">
+                            <i class="fa fa-camera" aria-hidden="true"/>
+                            <span>Kamera belum aktif</span>
+                        </div>
+                    </t>
+
+                    <!-- Status badge pojok kanan atas -->
+                    <div class="status-badge">
+                        <span t-att-class="'status-dot' + (state.is_active ? ' live' : '')"/>
+                        <t t-if="state.is_active">Live</t>
+                        <t t-else="">Tidak aktif</t>
                     </div>
-                </t>
-                <t t-else="">
-                    <p class="text-secondary">
-                        <i class="fa fa-search me-1"/>
-                        <t t-esc="state.status_msg"/>
-                    </p>
-                </t>
-            </div>
+                </div>
 
-            <!-- Kontrol -->
-            <div class="mt-3 d-flex gap-3">
-                <t t-if="!state.is_active">
-                    <button class="btn btn-success btn-lg" t-on-click="startKiosk">
-                        <i class="fa fa-play me-2"/>
-                        Mulai Kiosk
-                    </button>
-                </t>
-                <t t-else="">
-                    <button class="btn btn-danger" t-on-click="stopKiosk">
-                        <i class="fa fa-stop me-2"/>
-                        Hentikan
-                    </button>
-                </t>
+                <!-- Notifikasi hasil / idle hint -->
+                <div class="toast-area">
+                    <t t-if="state.match_result">
+                        <div t-att-class="'kiosk-toast toast-' + state.result_type">
+                            <i t-att-class="'fa ' + state.result_icon" aria-hidden="true"/>
+                            <div class="toast-text">
+                                <strong t-esc="state.match_result"/>
+                                <span t-esc="state.result_detail"/>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <p class="idle-hint">
+                            <i t-att-class="'fa ' + (state.is_active ? 'fa-circle-o-notch fa-spin' : 'fa-video-camera')" aria-hidden="true"/>
+                            <t t-esc="state.status_msg"/>
+                        </p>
+                    </t>
+                </div>
+
+                <!-- Tombol kontrol -->
+                <div class="kiosk-controls">
+                    <t t-if="!state.is_active">
+                        <button class="kiosk-btn primary" t-on-click="startKiosk">
+                            <i class="fa fa-power-off" aria-hidden="true"/>
+                            Aktifkan Kamera
+                        </button>
+                    </t>
+                    <t t-else="">
+                        <button class="kiosk-btn" t-on-click="stopKiosk">
+                            <i class="fa fa-power-off" aria-hidden="true"/>
+                            Hentikan Kamera
+                        </button>
+                    </t>
+                </div>
+
             </div>
         </div>
     </t>

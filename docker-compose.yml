@@ -31,7 +31,7 @@ services:
       - PORT=5432
       - USER=odoo_user
       - PASSWORD=odoo_pass
-    command: -- -i base -d odoo_db
+    command: -- -d odoo_db -u face_recognition_attendance --dev=all
     volumes:
       - odoo-web-data:/var/lib/odoo
       - ./addons:/mnt/extra-addons

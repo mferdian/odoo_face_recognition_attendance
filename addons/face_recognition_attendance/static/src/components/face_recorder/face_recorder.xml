@@ -1,51 +1,125 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="face_recognition_attendance.FaceRecorder">
+
+        <style>
+            .o_face_recorder_widget {
+                display: flex;
+                flex-direction: column;
+                gap: 0.75rem;
+                padding: 0.25rem 0;
+            }
+
+            /* ── Status badge ── */
+            .face-status-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 12px;
+                font-weight: 500;
+                padding: 4px 10px;
+                border-radius: 20px;
+                border: 1px solid;
+            }
+
+            .face-status-badge.enrolled {
+                color: #15803d;
+                background: #f0fdf4;
+                border-color: #bbf7d0;
+            }
+
+            .face-status-badge.not-enrolled {
+                color: #92400e;
+                background: #fffbeb;
+                border-color: #fde68a;
+            }
+
+            /* ── Video container ── */
+            .face-video-container {
+                position: relative;
+                width: 320px;
+                height: 240px;
+                border-radius: 10px;
+                overflow: hidden;
+                border: 1px solid rgba(0, 0, 0, 0.1);
+                background: #f3f4f6;
+            }
+
+            .face-video-feed {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                transform: scaleX(-1);
+                display: block;
+            }
+
+            .face-canvas-overlay {
+                position: absolute;
+                inset: 0;
+                transform: scaleX(-1);
+                z-index: 2;
+            }
+
+            /* ── Action buttons ── */
+            .face-btn-group {
+                display: flex;
+                gap: 8px;
+            }
+
+            /* ── Status message ── */
+            .face-status-msg {
+                font-size: 12px;
+                margin: 0;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            .face-status-msg.text-success { color: #15803d; }
+            .face-status-msg.text-warning { color: #92400e; }
+            .face-status-msg.text-danger  { color: #b91c1c; }
+            .face-status-msg.text-muted   { color: #6b7280; }
+        </style>
+
         <div class="o_face_recorder_widget">
-            <!-- Status Badge -->
-            <div class="o_face_status mb-2">
+
+            <!-- Status pendaftaran -->
+            <div>
                 <t t-if="state.face_enrolled">
-                    <span class="badge text-bg-success">
-                        <i class="fa fa-check-circle me-1"/>
-                        Wajah Terdaftar
+                    <span class="face-status-badge enrolled">
+                        <i class="fa fa-check-circle" aria-hidden="true"/>
+                        Wajah terdaftar
                     </span>
                 </t>
                 <t t-else="">
-                    <span class="badge text-bg-warning">
-                        <i class="fa fa-exclamation-triangle me-1"/>
-                        Belum Terdaftar
+                    <span class="face-status-badge not-enrolled">
+                        <i class="fa fa-exclamation-triangle" aria-hidden="true"/>
+                        Belum terdaftar
                     </span>
                 </t>
             </div>
 
-            <!-- Video Feed (hanya tampil saat kamera aktif) -->
+            <!-- Video feed (hanya tampil saat kamera aktif) -->
             <t t-if="state.is_recording">
-                <div class="o_face_video_container position-relative mb-2">
+                <div class="face-video-container">
                     <video
                         t-ref="video_feed"
-                        width="320"
-                        height="240"
                         autoplay="true"
                         muted="true"
-                        class="rounded border"
-                        style="transform: scaleX(-1);"
+                        class="face-video-feed"
                     />
-                    <!-- Canvas overlay untuk debugging deteksi -->
                     <canvas
                         t-ref="canvas_overlay"
-                        width="320"
-                        height="240"
-                        class="position-absolute top-0 start-0"
-                        style="transform: scaleX(-1);"
+                        class="face-canvas-overlay"
                     />
                 </div>
             </t>
 
-            <!-- Tombol Aksi -->
-            <div class="d-flex gap-2">
+            <!-- Tombol aksi -->
+            <div class="face-btn-group">
                 <t t-if="!state.is_recording">
                     <button class="btn btn-primary btn-sm" t-on-click="startCamera">
-                        <i class="fa fa-camera me-1"/>
+                        <i class="fa fa-camera me-1" aria-hidden="true"/>
                         <t t-if="state.face_enrolled">Perbarui Wajah</t>
                         <t t-else="">Daftarkan Wajah</t>
                     </button>
@@ -54,25 +128,27 @@
                     <button
                         class="btn btn-success btn-sm"
                         t-on-click="captureFace"
-                        t-att-disabled="state.is_processing"
+                        t-att-disabled="state.is_processing ? true : false"
                     >
-                        <i class="fa fa-save me-1"/>
+                        <i class="fa fa-save me-1" aria-hidden="true"/>
                         <t t-if="state.is_processing">Menganalisis...</t>
                         <t t-else="">Ambil &amp; Simpan</t>
                     </button>
-                    <button class="btn btn-secondary btn-sm" t-on-click="stopCamera">
-                        <i class="fa fa-times me-1"/>
+                    <button class="btn btn-outline-secondary btn-sm" t-on-click="stopCamera">
+                        <i class="fa fa-times me-1" aria-hidden="true"/>
                         Batal
                     </button>
                 </t>
             </div>
 
-            <!-- Pesan Status -->
+            <!-- Pesan status proses -->
             <t t-if="state.status_msg">
-                <p t-att-class="'mt-2 small ' + state.status_class">
+                <p t-att-class="'face-status-msg ' + state.status_class">
+                    <i t-att-class="'fa ' + (state.status_class === 'text-success' ? 'fa-check' : state.status_class === 'text-danger' ? 'fa-times' : 'fa-info-circle')" aria-hidden="true"/>
                     <t t-esc="state.status_msg"/>
                 </p>
             </t>
+
         </div>
     </t>
 </templates>
