@@ -5,29 +5,50 @@
         <field name="model">hr.employee</field>
         <field name="inherit_id" ref="hr.view_employee_form"/>
         <field name="arch" type="xml">
-            <!-- Tambahkan tab baru di samping tab "Work Information" -->
+
             <xpath expr="//page[@name='hr_settings']" position="before">
                 <page name="face_recognition" string="Registrasi Wajah">
+
                     <group>
-                        <group string="Data Biometrik">
+                        <!-- Kolom kiri: widget kamera -->
+                        <group string="Rekam Wajah">
                             <field
                                 name="face_descriptor"
                                 widget="face_recorder"
-                                string="Rekam Wajah"
                                 nolabel="1"
                             />
                         </group>
+
+                        <!-- Kolom kanan: status saja -->
                         <group string="Status">
-                            <field name="face_enrolled" readonly="1" string="Status Pendaftaran"/>
+                            <field
+                                name="face_enrolled"
+                                string="Wajah Terdaftar"
+                                readonly="1"
+                                widget="boolean_toggle"
+                            />
                         </group>
                     </group>
-                    <div class="alert alert-info" role="alert">
-                        <strong>Petunjuk:</strong>
-                        Klik "Daftarkan Wajah", pastikan wajah terlihat jelas di kamera,
-                        lalu klik "Ambil &amp; Simpan". Setelah itu, simpan formulir karyawan ini.
+
+                    <!-- Petunjuk penggunaan -->
+                    <div class="o_field_widget mt-3">
+                        <div class="alert alert-info d-flex gap-3 align-items-start" role="alert">
+                            <i class="fa fa-info-circle fa-lg mt-1 flex-shrink-0"/>
+                            <div>
+                                <strong>Cara mendaftarkan wajah</strong>
+                                <ol class="mb-0 mt-1 ps-3">
+                                    <li>Klik tombol <strong>Daftarkan Wajah</strong> di sebelah kiri.</li>
+                                    <li>Pastikan wajah karyawan terlihat jelas dan pencahayaan cukup.</li>
+                                    <li>Klik <strong>Ambil &amp; Simpan</strong> saat wajah sudah terposisi.</li>
+                                    <li>Klik <strong>Simpan</strong> pada formulir ini untuk menyimpan perubahan.</li>
+                                </ol>
+                            </div>
+                        </div>
                     </div>
+
                 </page>
             </xpath>
+
         </field>
     </record>
 </odoo>

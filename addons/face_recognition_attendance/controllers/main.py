@@ -1,5 +1,7 @@
 import json
+# pyrefly: ignore [missing-import]
 from odoo import http, fields
+# pyrefly: ignore [missing-import]
 from odoo.http import request
 
 class FaceAttendanceController(http.Controller):
@@ -63,6 +65,7 @@ class FaceAttendanceController(http.Controller):
             # Sudah check-in → lakukan check-out
             open_attendance.write({
                 'check_out': now,
+                'recognition_method': 'face',
             })
             return {
                 'action': 'check_out',
@@ -74,6 +77,7 @@ class FaceAttendanceController(http.Controller):
             new_attendance = Attendance.create({
                 'employee_id': employee_id,
                 'check_in': now,
+                'recognition_method': 'face',
             })
             return {
                 'action': 'check_in',
