@@ -7,11 +7,11 @@
         <field name="arch" type="xml">
 
             <xpath expr="//page[@name='hr_settings']" position="before">
-                <page name="face_recognition" string="Registrasi Wajah">
+                <page name="face_recognition" string="Face Registration" groups="hr.group_hr_manager">
 
                     <group>
-                        <!-- Kolom kiri: widget kamera -->
-                        <group string="Rekam Wajah">
+                        <!-- Left column: camera widget -->
+                        <group string="Record Face">
                             <field
                                 name="face_descriptor"
                                 widget="face_recorder"
@@ -19,28 +19,28 @@
                             />
                         </group>
 
-                        <!-- Kolom kanan: status saja -->
+                        <!-- Right column: status -->
                         <group string="Status">
                             <field
                                 name="face_enrolled"
-                                string="Wajah Terdaftar"
+                                string="Face Enrolled"
                                 readonly="1"
                                 widget="boolean_toggle"
                             />
                         </group>
                     </group>
 
-                    <!-- Petunjuk penggunaan -->
+                    <!-- Usage instructions -->
                     <div class="o_field_widget mt-3">
                         <div class="alert alert-info d-flex gap-3 align-items-start" role="alert">
                             <i class="fa fa-info-circle fa-lg mt-1 flex-shrink-0"/>
                             <div>
-                                <strong>Cara mendaftarkan wajah</strong>
+                                <strong>How to register a face</strong>
                                 <ol class="mb-0 mt-1 ps-3">
-                                    <li>Klik tombol <strong>Daftarkan Wajah</strong> di sebelah kiri.</li>
-                                    <li>Pastikan wajah karyawan terlihat jelas dan pencahayaan cukup.</li>
-                                    <li>Klik <strong>Ambil &amp; Simpan</strong> saat wajah sudah terposisi.</li>
-                                    <li>Klik <strong>Simpan</strong> pada formulir ini untuk menyimpan perubahan.</li>
+                                    <li>Click the <strong>Enroll Face</strong> button on the left.</li>
+                                    <li>Ensure the employee's face is clearly visible and lighting is adequate.</li>
+                                    <li>Click <strong>Capture &amp; Save</strong> once the face is positioned.</li>
+                                    <li>Click <strong>Save</strong> on this form to persist the changes.</li>
                                 </ol>
                             </div>
                         </div>

@@ -19,15 +19,15 @@ function loadFaceApiLibrary() {
 
         script.onload = () => {
             if (window.faceapi) {
-                console.log("[FaceAPI] Library berhasil dimuat ke global scope.");
+                console.log("[FaceAPI] Library successfully loaded into global scope.");
                 resolve();
             } else {
-                reject(new Error("Gagal memuat library face-api.js. faceapi tidak terdefinisi."));
+                reject(new Error("Failed to load face-api.js library. faceapi is undefined."));
             }
         };
 
         script.onerror = () => {
-            reject(new Error("Gagal mengunduh face-api.js. Periksa path file."));
+            reject(new Error("Failed to download face-api.js. Check the file path."));
         };
 
         document.head.appendChild(script);
@@ -48,7 +48,7 @@ export async function loadFaceApiModels() {
             faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
             faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
         ]);
-        console.log("[FaceAPI] Semua model AI berhasil dimuat.");
+        console.log("[FaceAPI] All AI models loaded successfully.");
     })();
 
     return _faceApiLoadPromise;
@@ -56,7 +56,7 @@ export async function loadFaceApiModels() {
 
 export function getDetectorOptions() {
     if (!window.faceapi) {
-        throw new Error("faceapi belum dimuat. Panggil loadFaceApiModels() dulu.");
+        throw new Error("faceapi not loaded yet. Call loadFaceApiModels() first.");
     }
     return new faceapi.TinyFaceDetectorOptions({
         inputSize: 320,

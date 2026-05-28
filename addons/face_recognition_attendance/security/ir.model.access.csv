@@ -1,3 +1,5 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_hr_employee_face,hr.employee.face,model_hr_employee,hr.group_hr_user,1,1,1,0
-access_hr_attendance_face,hr.attendance.face,model_hr_attendance,hr.group_hr_user,1,1,1,0
+access_hr_employee_hr_user,hr.employee hr user,model_hr_employee,hr.group_hr_user,1,1,0,0
+access_hr_employee_hr_manager,hr.employee hr manager,model_hr_employee,hr.group_hr_manager,1,1,1,1
+access_hr_attendance_hr_user,hr.attendance hr user,model_hr_attendance,hr.group_hr_user,1,1,1,0
+access_hr_attendance_hr_manager,hr.attendance hr manager,model_hr_attendance,hr.group_hr_manager,1,1,1,1

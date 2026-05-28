@@ -7,6 +7,6 @@ class HrAttendance(models.Model):
 
     recognition_method = fields.Selection(
         [('face', 'Face Recognition'), ('manual', 'Manual')],
-        string='Metode Presensi',
+        string='Recognition Method',
         default='manual',
     )

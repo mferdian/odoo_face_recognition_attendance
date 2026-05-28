@@ -6,10 +6,11 @@ class HrEmployee(models.Model):
 
     face_descriptor = fields.Text(
         string='Face Descriptor',
-        help='Array Float128 hasil ekstraksi face-api.js, disimpan sebagai JSON string.'
+        help='Float128 array extracted by face-api.js, stored as a JSON string.',
+        groups='hr.group_hr_manager'
     )
     face_enrolled = fields.Boolean(
-        string='Wajah Terdaftar',
+        string='Face Enrolled',
         compute='_compute_face_enrolled',
         store=False,
     )

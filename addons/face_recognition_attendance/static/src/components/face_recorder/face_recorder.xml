@@ -9,8 +9,6 @@
                 gap: 0.75rem;
                 padding: 0.25rem 0;
             }
-
-            /* ── Status badge ── */
             .face-status-badge {
                 display: inline-flex;
                 align-items: center;
@@ -21,20 +19,16 @@
                 border-radius: 20px;
                 border: 1px solid;
             }
-
             .face-status-badge.enrolled {
                 color: #15803d;
                 background: #f0fdf4;
                 border-color: #bbf7d0;
             }
-
             .face-status-badge.not-enrolled {
                 color: #92400e;
                 background: #fffbeb;
                 border-color: #fde68a;
             }
-
-            /* ── Video container ── */
             .face-video-container {
                 position: relative;
                 width: 320px;
@@ -44,7 +38,6 @@
                 border: 1px solid rgba(0, 0, 0, 0.1);
                 background: #f3f4f6;
             }
-
             .face-video-feed {
                 width: 100%;
                 height: 100%;
@@ -52,21 +45,16 @@
                 transform: scaleX(-1);
                 display: block;
             }
-
             .face-canvas-overlay {
                 position: absolute;
                 inset: 0;
                 transform: scaleX(-1);
                 z-index: 2;
             }
-
-            /* ── Action buttons ── */
             .face-btn-group {
                 display: flex;
                 gap: 8px;
             }
-
-            /* ── Status message ── */
             .face-status-msg {
                 font-size: 12px;
                 margin: 0;
@@ -82,24 +70,20 @@
         </style>
 
         <div class="o_face_recorder_widget">
-
-            <!-- Status pendaftaran -->
             <div>
                 <t t-if="state.face_enrolled">
                     <span class="face-status-badge enrolled">
                         <i class="fa fa-check-circle" aria-hidden="true"/>
-                        Wajah terdaftar
+                        Face enrolled
                     </span>
                 </t>
                 <t t-else="">
                     <span class="face-status-badge not-enrolled">
                         <i class="fa fa-exclamation-triangle" aria-hidden="true"/>
-                        Belum terdaftar
+                        Not enrolled
                     </span>
                 </t>
             </div>
-
-            <!-- Video feed (hanya tampil saat kamera aktif) -->
             <t t-if="state.is_recording">
                 <div class="face-video-container">
                     <video
@@ -115,13 +99,13 @@
                 </div>
             </t>
 
-            <!-- Tombol aksi -->
+            <!-- Action buttons -->
             <div class="face-btn-group">
                 <t t-if="!state.is_recording">
                     <button class="btn btn-primary btn-sm" t-on-click="startCamera">
                         <i class="fa fa-camera me-1" aria-hidden="true"/>
-                        <t t-if="state.face_enrolled">Perbarui Wajah</t>
-                        <t t-else="">Daftarkan Wajah</t>
+                        <t t-if="state.face_enrolled">Update Face</t>
+                        <t t-else="">Enroll Face</t>
                     </button>
                 </t>
                 <t t-else="">
@@ -131,17 +115,17 @@
                         t-att-disabled="state.is_processing ? true : false"
                     >
                         <i class="fa fa-save me-1" aria-hidden="true"/>
-                        <t t-if="state.is_processing">Menganalisis...</t>
-                        <t t-else="">Ambil &amp; Simpan</t>
+                        <t t-if="state.is_processing">Analyzing...</t>
+                        <t t-else="">Capture &amp; Save</t>
                     </button>
                     <button class="btn btn-outline-secondary btn-sm" t-on-click="stopCamera">
                         <i class="fa fa-times me-1" aria-hidden="true"/>
-                        Batal
+                        Cancel
                     </button>
                 </t>
             </div>
 
-            <!-- Pesan status proses -->
+            <!-- Process status message -->
             <t t-if="state.status_msg">
                 <p t-att-class="'face-status-msg ' + state.status_class">
                     <i t-att-class="'fa ' + (state.status_class === 'text-success' ? 'fa-check' : state.status_class === 'text-danger' ? 'fa-times' : 'fa-info-circle')" aria-hidden="true"/>
