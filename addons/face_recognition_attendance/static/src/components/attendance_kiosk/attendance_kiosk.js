@@ -4,22 +4,9 @@ import { Component, useState, useRef, onWillUnmount } from "@odoo/owl";
 import { rpc } from "@web/core/network/rpc";
 import { loadFaceApiModels, getDetectorOptions } from "../../utils/face_api_loader";
 
-// ─── Konstanta konfigurasi ──────────────────────────────────────────────────
-// FACE_MATCH_THRESHOLD: jarak maksimum antara dua descriptor yang masih dianggap
-// "cocok". Library face-api.js menggunakan Euclidean distance (berbeda dengan
-// cosine similarity di server). Nilai 0.5 cukup ketat — kurangi jika terlalu
-// banyak false positive.
 const FACE_MATCH_THRESHOLD = 0.5;
-
-// DETECTION_INTERVAL_MS: selang waktu antar setiap siklus deteksi wajah.
-// Terlalu kecil → CPU tinggi. Terlalu besar → respons lambat.
 const DETECTION_INTERVAL_MS = 1500;
-
-// MATCH_COOLDOWN_MS: waktu tunggu setelah satu absensi berhasil sebelum
-// sistem bisa mencatat absensi berikutnya. Mencegah double record.
 const MATCH_COOLDOWN_MS = 5000;
-
-// TOAST_DISPLAY_MS: berapa lama notifikasi hasil ditampilkan sebelum hilang.
 const TOAST_DISPLAY_MS = 4000;
 
 
@@ -28,11 +15,9 @@ export class AttendanceKiosk extends Component {
     static props = ["*"];
 
     setup() {
-        // ── Refs ke elemen DOM ──────────────────────────────────────────────
         this.videoRef = useRef("video_feed");
         this.canvasRef = useRef("canvas_overlay");
 
-        // ── State internal (tidak reaktif, hanya untuk tracking) ────────────
         this._stream = null;
         this._detectionLoop = null;
         this._faceMatcher = null;
@@ -40,25 +25,18 @@ export class AttendanceKiosk extends Component {
         this._toastTimer = null;
         this._clockInterval = null;
 
-        // ── State reaktif OWL (perubahan di sini otomatis update template) ──
         this.state = useState({
             is_active: false,
-            status_msg: "Klik 'Aktifkan Kamera' untuk memulai.",
+            status_msg: "Click 'Activate Camera' to start.",
             match_result: "",
             result_detail: "",
-            // result_type menentukan kelas CSS: "checkin" | "checkout" | "error"
             result_type: "checkin",
-            // result_icon: nama kelas Font Awesome untuk ikon toast
             result_icon: "fa-check-circle",
             current_time: this._getFormattedTime(),
         });
-
-        // Update jam setiap detik
         this._clockInterval = setInterval(() => {
             this.state.current_time = this._getFormattedTime();
         }, 1000);
-
-        // Bersihkan semua resource saat komponen dilepas dari DOM
         onWillUnmount(() => {
             this._stopAll();
             clearInterval(this._clockInterval);
@@ -66,14 +44,9 @@ export class AttendanceKiosk extends Component {
         });
     }
 
-    // ── Helpers ─────────────────────────────────────────────────────────────
-
-    /**
-     * Format waktu saat ini ke string bahasa Indonesia.
-     * @returns {string} Contoh: "Selasa, 27 Mei 2025, 09.41.22"
-     */
+    //Helpers
     _getFormattedTime() {
-        return new Date().toLocaleString("id-ID", {
+        return new Date().toLocaleString("en-US", {
             weekday: "long",
             year: "numeric",
             month: "long",
@@ -85,11 +58,11 @@ export class AttendanceKiosk extends Component {
     }
 
     /**
-     * Tampilkan notifikasi toast dan sembunyikan otomatis setelah TOAST_DISPLAY_MS.
+     * Show a toast notification and auto-hide it after TOAST_DISPLAY_MS.
      *
-     * @param {"checkin"|"checkout"|"error"} type - Jenis notifikasi
-     * @param {string} label - Teks utama (nama karyawan + aksi)
-     * @param {string} detail - Teks sekunder (waktu atau pesan error)
+     * @param {"checkin"|"checkout"|"error"} type - Notification type
+     * @param {string} label - Primary text (employee name + action)
+     * @param {string} detail - Secondary text (time or error message)
      */
     _showToast(type, label, detail) {
         if (this._toastTimer) clearTimeout(this._toastTimer);
@@ -105,16 +78,15 @@ export class AttendanceKiosk extends Component {
         this.state.result_type = type;
         this.state.result_icon = iconMap[type];
 
-        // Sembunyikan toast setelah beberapa detik, kembali ke idle hint
         this._toastTimer = setTimeout(() => {
             this.state.match_result = "";
-            this.state.status_msg = "Mendeteksi wajah...";
+            this.state.status_msg = "Detecting faces...";
         }, TOAST_DISPLAY_MS);
     }
 
     /**
-     * Umpan balik audio sederhana menggunakan Web Audio API.
-     * Tidak mengandalkan file audio eksternal.
+     * Simple audio feedback using the Web Audio API.
+     * Does not rely on external audio files.
      *
      * @param {"success"|"info"|"error"} type
      */
@@ -139,34 +111,23 @@ export class AttendanceKiosk extends Component {
             osc.start();
             osc.stop(ctx.currentTime + config.duration);
         } catch (e) {
-            console.warn("[Kiosk] Web Audio API tidak tersedia:", e);
+            console.warn("[Kiosk] Web Audio API not available:", e);
         }
     }
 
-    // ── Lifecycle kiosk ──────────────────────────────────────────────────────
-
-    /**
-     * Inisialisasi kiosk: load model AI, ambil data karyawan, buka kamera,
-     * lalu mulai loop deteksi wajah.
-     */
+    //Kiosk lifecycle
     async startKiosk() {
-        this.state.status_msg = "Memuat model AI...";
+        this.state.status_msg = "Loading AI models...";
 
         try {
-            // 1. Load model face-api.js (dari static/models/)
             await loadFaceApiModels();
-            this.state.status_msg = "Mengambil data wajah karyawan...";
-
-            // 2. Ambil semua descriptor karyawan dari server dalam satu request
+            this.state.status_msg = "Fetching employee face data...";
             const employees = await rpc("/face_attendance/get_all_descriptors", {});
 
             if (!employees || employees.length === 0) {
-                this.state.status_msg = "Belum ada data wajah. Daftarkan melalui menu Employee.";
+                this.state.status_msg = "No face data found. Register faces via the Employee menu.";
                 return;
             }
-
-            // 3. Bangun FaceMatcher dari data descriptor
-            //    Label format "id::nama" agar bisa di-parse setelah match
             const labeled = employees.map((emp) =>
                 new faceapi.LabeledFaceDescriptors(
                     `${emp.id}::${emp.name}`,
@@ -174,14 +135,10 @@ export class AttendanceKiosk extends Component {
                 )
             );
             this._faceMatcher = new faceapi.FaceMatcher(labeled, FACE_MATCH_THRESHOLD);
-            this.state.status_msg = `${employees.length} karyawan dimuat. Membuka kamera...`;
-
-            // 4. Minta izin dan buka kamera
+            this.state.status_msg = `${employees.length} employees loaded. Opening camera...`;
             this._stream = await navigator.mediaDevices.getUserMedia({
                 video: { width: 480, height: 360, facingMode: "user" },
             });
-
-            // Tunggu sebentar agar DOM siap setelah state berubah
             await new Promise((r) => setTimeout(r, 100));
 
             if (this.videoRef.el) {
@@ -192,18 +149,15 @@ export class AttendanceKiosk extends Component {
             }
 
             this.state.is_active = true;
-            this.state.status_msg = "Mendeteksi wajah...";
-
-            // 5. Mulai loop deteksi periodik
+            this.state.status_msg = "Detecting faces...";
             this._startDetectionLoop();
 
         } catch (err) {
             console.error("[Kiosk] startKiosk error:", err);
-            // Pesan error yang ramah untuk kesalahan umum
             if (err.name === "NotAllowedError") {
-                this.state.status_msg = "Izin kamera ditolak. Izinkan akses kamera di browser.";
+                this.state.status_msg = "Camera permission denied. Allow camera access in your browser.";
             } else if (err.name === "NotFoundError") {
-                this.state.status_msg = "Kamera tidak ditemukan pada perangkat ini.";
+                this.state.status_msg = "No camera found on this device.";
             } else {
                 this.state.status_msg = `Error: ${err.message}`;
             }
@@ -211,8 +165,8 @@ export class AttendanceKiosk extends Component {
     }
 
     /**
-     * Jalankan loop deteksi wajah setiap DETECTION_INTERVAL_MS.
-     * Menggunakan setInterval agar tidak memblokir thread utama.
+     * Run the face detection loop every DETECTION_INTERVAL_MS.
+     * Uses setInterval so as not to block the main thread.
      */
     _startDetectionLoop() {
         this._detectionLoop = setInterval(async () => {
@@ -221,51 +175,51 @@ export class AttendanceKiosk extends Component {
             try {
                 const video = this.videoRef.el;
 
-                // Deteksi semua wajah + landmark + descriptor di frame saat ini
+                // Detect all faces + landmarks + descriptors in the current frame
                 const detections = await faceapi
                     .detectAllFaces(video, getDetectorOptions())
                     .withFaceLandmarks()
                     .withFaceDescriptors();
 
-                // Gambar bounding box di canvas sebagai visual feedback
+                // Draw bounding boxes on the canvas as visual feedback
                 this._drawDetections(detections, video);
 
                 if (detections.length === 0) {
-                    this.state.status_msg = "Mendeteksi wajah...";
+                    this.state.status_msg = "Detecting faces...";
                     return;
                 }
 
-                // Cocokkan wajah pertama (paling dominan) dengan database
+                // Match the first (most dominant) face against the database
                 const bestMatch = this._faceMatcher.findBestMatch(detections[0].descriptor);
 
                 if (bestMatch.label === "unknown") {
-                    this.state.status_msg = "Wajah tidak dikenali.";
+                    this.state.status_msg = "Face not recognized.";
                     this.state.match_result = "";
                     return;
                 }
 
-                // Terapkan cooldown agar tidak mencatat absensi ganda
+                // Apply cooldown to prevent double attendance records
                 const now = Date.now();
                 if (now - this._lastMatchTime < MATCH_COOLDOWN_MS) return;
                 this._lastMatchTime = now;
 
-                // Parse employee ID dari label "id::nama"
+                // Parse employee ID from label "id::name"
                 const [idStr] = bestMatch.label.split("::");
                 const employeeId = parseInt(idStr, 10);
 
-                this.state.status_msg = "Wajah cocok! Memproses absensi...";
+                this.state.status_msg = "Face matched! Processing attendance...";
 
-                // Kirim ke server untuk mencatat hr.attendance
+                // Send to server to record hr.attendance
                 const result = await rpc("/face_attendance/check_in_out", { employee_id: employeeId });
 
                 if (result.error) {
-                    this._showToast("error", "Gagal memproses", result.error);
+                    this._showToast("error", "Processing failed", result.error);
                     this._playBeep("error");
                 } else {
-                    // Format pesan notifikasi: "Budi Santoso — Berhasil Check-In"
-                    const actionLabel = result.action === "check_in" ? "Berhasil Check-In" : "Berhasil Check-Out";
+                    // Format notification message: "Budi Santoso — Checked In Successfully"
+                    const actionLabel = result.action === "check_in" ? "Checked In Successfully" : "Checked Out Successfully";
                     const toastType = result.action === "check_in" ? "checkin" : "checkout";
-                    this._showToast(toastType, `${result.employee_name} — ${actionLabel}`, `Waktu: ${result.time}`);
+                    this._showToast(toastType, `${result.employee_name} — ${actionLabel}`, `Time: ${result.time}`);
                     this._playBeep(result.action === "check_in" ? "success" : "info");
                 }
 
@@ -276,7 +230,7 @@ export class AttendanceKiosk extends Component {
     }
 
     /**
-     * Gambar bounding box di atas video untuk setiap wajah yang terdeteksi.
+     * Draw bounding boxes over the video for each detected face.
      *
      * @param {faceapi.WithFaceDescriptor[]} detections
      * @param {HTMLVideoElement} video
@@ -294,21 +248,21 @@ export class AttendanceKiosk extends Component {
 
         resized.forEach(({ detection }) => {
             const { x, y, width, height } = detection.box;
-            ctx.strokeStyle = "#6366f1"; // indigo — sesuai warna aksen kiosk
+            ctx.strokeStyle = "#6366f1"; // indigo — matches the kiosk accent color
             ctx.lineWidth = 2;
             ctx.strokeRect(x, y, width, height);
         });
     }
 
-    /** Hentikan kamera dan loop deteksi. */
+    /** Stop the camera and detection loop. */
     stopKiosk() {
         this._stopAll();
         this.state.is_active = false;
-        this.state.status_msg = "Kiosk dihentikan.";
+        this.state.status_msg = "Kiosk stopped.";
         this.state.match_result = "";
     }
 
-    /** Bersihkan semua resource (stream dan interval). */
+    /** Clean up all resources (stream and intervals). */
     _stopAll() {
         if (this._detectionLoop) {
             clearInterval(this._detectionLoop);
@@ -321,7 +275,7 @@ export class AttendanceKiosk extends Component {
     }
 }
 
-// Daftarkan sebagai client action agar bisa dibuka via menu Odoo
+// Register as a client action so it can be opened via the Odoo menu
 registry
     .category("actions")
     .add("face_recognition_attendance.attendance_kiosk", AttendanceKiosk);

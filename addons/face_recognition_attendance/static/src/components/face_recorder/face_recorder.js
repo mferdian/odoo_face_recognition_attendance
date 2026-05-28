@@ -20,26 +20,20 @@ export class FaceRecorder extends Component {
             status_msg: "",
             status_class: "text-muted",
         });
-
-        // Pastikan kamera dimatikan jika komponen di-unmount (navigasi keluar)
         onWillUnmount(() => this._stopStream());
     }
 
     async startCamera() {
         this.state.is_recording = true;
-        this.state.status_msg = "Memuat model AI...";
+        this.state.status_msg = "Loading AI models...";
         this.state.status_class = "text-muted";
 
         try {
-            // 1. Load model face-api.js (singleton, aman dipanggil berkali-kali)
             await loadFaceApiModels();
 
-            // 2. Akses kamera
             this._stream = await navigator.mediaDevices.getUserMedia({
                 video: { width: 320, height: 240, facingMode: "user" },
             });
-
-            // Tunggu DOM render dulu sebelum assign srcObject
             await new Promise(r => setTimeout(r, 100));
 
             if (this.videoRef.el) {
@@ -48,7 +42,7 @@ export class FaceRecorder extends Component {
                     this.videoRef.el.onloadedmetadata = resolve;
                 });
             }
-            this.state.status_msg = "Kamera aktif. Posisikan wajah Anda, lalu klik 'Ambil & Simpan'.";
+            this.state.status_msg = "Camera active. Position your face, then click 'Capture & Save'.";
         } catch (err) {
             console.error("[FaceRecorder] Error:", err);
             this.state.status_msg = `Error: ${err.message}`;
@@ -61,37 +55,32 @@ export class FaceRecorder extends Component {
         if (!this.videoRef.el || this.state.is_processing) return;
 
         this.state.is_processing = true;
-        this.state.status_msg = "Mendeteksi wajah...";
+        this.state.status_msg = "Detecting face...";
         this.state.status_class = "text-muted";
 
         try {
             const video = this.videoRef.el;
 
-            // Deteksi wajah + landmark + descriptor dalam 1 pass
+            // Detect face + landmarks + descriptor in a single pass
             const detection = await faceapi
                 .detectSingleFace(video, getDetectorOptions())
                 .withFaceLandmarks()
                 .withFaceDescriptor();
 
             if (!detection) {
-                this.state.status_msg = "Wajah tidak terdeteksi. Coba lagi dengan pencahayaan yang baik.";
+                this.state.status_msg = "Face not detected. Try again with good lighting.";
                 this.state.status_class = "text-warning";
                 this.state.is_processing = false;
                 return;
             }
-
-            // detection.descriptor adalah Float32Array[128]
-            // Konversi ke Array biasa agar bisa di-JSON.stringify
             const descriptorArray = Array.from(detection.descriptor);
             const descriptorJson = JSON.stringify(descriptorArray);
-
-            // Simpan ke field 'face_descriptor' di hr.employee via ORM
             await this.props.record.update({
                 [this.props.name]: descriptorJson,
             });
 
             this.state.face_enrolled = true;
-            this.state.status_msg = "✓ Wajah berhasil didaftarkan! Jangan lupa simpan formulir.";
+            this.state.status_msg = "Face registered successfully! Don't forget to save the form.";
             this.state.status_class = "text-success";
 
             this._stopStream();
@@ -99,7 +88,7 @@ export class FaceRecorder extends Component {
 
         } catch (err) {
             console.error("[FaceRecorder] Capture error:", err);
-            this.state.status_msg = `Terjadi kesalahan: ${err.message}`;
+            this.state.status_msg = `An error occurred: ${err.message}`;
             this.state.status_class = "text-danger";
         } finally {
             this.state.is_processing = false;

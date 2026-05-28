@@ -151,14 +151,14 @@
                 color: #15803d;
             }
 
-            /* Check-out: biru */
+            /* Check-out: blue */
             .toast-checkout {
                 background: #eff6ff;
                 border-color: #bfdbfe;
                 color: #1d4ed8;
             }
 
-            /* Error: merah */
+            /* Error: red */
             .toast-error {
                 background: #fef2f2;
                 border-color: #fecaca;
@@ -186,8 +186,6 @@
                 opacity: 0.75;
                 margin-top: 1px;
             }
-
-            /* ─── Idle hint ─────────────────────────────────────────────── */
             .idle-hint {
                 font-size: 12px;
                 color: #9ca3af;
@@ -200,8 +198,6 @@
             .idle-hint .fa {
                 font-size: 13px;
             }
-
-            /* ─── Controls ──────────────────────────────────────────────── */
             .kiosk-controls {
                 width: 100%;
             }
@@ -249,7 +245,7 @@
                 <div class="kiosk-header">
                     <h2>
                         <i class="fa fa-shield" aria-hidden="true"/>
-                        Absensi Wajah
+                        Face Attendance
                     </h2>
                     <p t-esc="state.current_time"/>
                 </div>
@@ -259,23 +255,23 @@
                     <video t-ref="video_feed" autoplay="true" muted="true" class="video-feed"/>
                     <canvas t-ref="canvas_overlay" class="canvas-overlay"/>
 
-                    <!-- Placeholder saat kamera belum aktif -->
+                    <!-- Placeholder when camera is not yet active -->
                     <t t-if="!state.is_active">
                         <div class="cam-placeholder">
                             <i class="fa fa-camera" aria-hidden="true"/>
-                            <span>Kamera belum aktif</span>
+                            <span>Camera not active</span>
                         </div>
                     </t>
 
-                    <!-- Status badge pojok kanan atas -->
+                    <!-- Status badge top right corner -->
                     <div class="status-badge">
                         <span t-att-class="'status-dot' + (state.is_active ? ' live' : '')"/>
                         <t t-if="state.is_active">Live</t>
-                        <t t-else="">Tidak aktif</t>
+                        <t t-else="">Inactive</t>
                     </div>
                 </div>
 
-                <!-- Notifikasi hasil / idle hint -->
+                <!-- Notification result / idle hint -->
                 <div class="toast-area">
                     <t t-if="state.match_result">
                         <div t-att-class="'kiosk-toast toast-' + state.result_type">
@@ -294,18 +290,18 @@
                     </t>
                 </div>
 
-                <!-- Tombol kontrol -->
+                <!-- Control buttons -->
                 <div class="kiosk-controls">
                     <t t-if="!state.is_active">
                         <button class="kiosk-btn primary" t-on-click="startKiosk">
                             <i class="fa fa-power-off" aria-hidden="true"/>
-                            Aktifkan Kamera
+                            Activate Camera
                         </button>
                     </t>
                     <t t-else="">
                         <button class="kiosk-btn" t-on-click="stopKiosk">
                             <i class="fa fa-power-off" aria-hidden="true"/>
-                            Hentikan Kamera
+                            Stop Camera
                         </button>
                     </t>
                 </div>
